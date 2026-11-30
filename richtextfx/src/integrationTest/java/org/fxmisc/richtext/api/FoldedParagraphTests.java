@@ -7,10 +7,10 @@ import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
-import javafx.stage.Stage;
 import org.fxmisc.richtext.CaretNode;
 import org.fxmisc.richtext.InlineCssTextAreaAppTest;
 import org.junit.Test;
+import org.testfx.util.WaitForAsyncUtils;
 
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -22,9 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public class FoldedParagraphTests extends InlineCssTextAreaAppTest {
 
     @Override
-    public void start(Stage stage) throws Exception {
-        super.start(stage);
-        stage.setHeight(100);
+    protected double getStageHeight() {
+        return 100;
     }
 
     @Test
@@ -149,10 +148,14 @@ public class FoldedParagraphTests extends InlineCssTextAreaAppTest {
             area.foldParagraphs(1, 2);
         });
 
+        // let layout settle before taking screen coordinates
+        WaitForAsyncUtils.waitForFxEvents();
+
         // click on the first character of the 'three' paragraph,
         int start = area.getAbsolutePosition(3, 0);
         Bounds bounds = asyncFx(() -> area.getCharacterBoundsOnScreen(start, start + 1).get()).get();
         moveTo(bounds).clickOn(PRIMARY);
+        WaitForAsyncUtils.waitForFxEvents();
 
         // verify that the caret is now in the 'three' paragraph, which is the fourth paragraph in the source text.
         assertEquals(3, area.getCurrentParagraph());
