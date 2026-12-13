@@ -158,4 +158,39 @@ public class ReadOnlyStyledDocumentTest {
         assertEquals(bold, spans.getStyleSpan(2).getStyle());
     }
 
+    // Issue #1322: an empty paragraph starting exactly on a style span boundary must get
+    // the style of the span that starts there, whichever span index that is
+    @Test
+    public void testSetStyleSpansEmptyParagraphOnSpanBoundary() {
+        // "ab\n\ncd": the empty paragraph starts at offset 3
+
+        // boundary at span 1
+        SimpleEditableStyledDocument<String, String> doc1 = new SimpleEditableStyledDocument<>("", "old");
+        doc1.replace(0, 0, fromString("ab\n\ncd", "", "old", SegmentOps.styledTextOps()));
+        StyleSpansBuilder<String> b1 = new StyleSpansBuilder<>();
+        b1.add("x", 3); b1.add("y", 3);
+        doc1.setStyleSpans(0, b1.create());
+        assertParagraphStyles(doc1, 0, "x");
+        assertParagraphStyles(doc1, 1, "y");
+        assertParagraphStyles(doc1, 2, "y");
+
+        // boundary at span 2
+        SimpleEditableStyledDocument<String, String> doc2 = new SimpleEditableStyledDocument<>("", "old");
+        doc2.replace(0, 0, fromString("ab\n\ncd", "", "old", SegmentOps.styledTextOps()));
+        StyleSpansBuilder<String> b2 = new StyleSpansBuilder<>();
+        b2.add("w", 1); b2.add("x", 2); b2.add("y", 3);
+        doc2.setStyleSpans(0, b2.create());
+        assertParagraphStyles(doc2, 0, "w", "x");
+        assertParagraphStyles(doc2, 1, "y");
+        assertParagraphStyles(doc2, 2, "y");
+    }
+
+    private static void assertParagraphStyles(SimpleEditableStyledDocument<String, String> doc, int par, String... styles) {
+        StyleSpans<String> spans = doc.getParagraphs().get(par).getStyleSpans();
+        assertEquals(styles.length, spans.getSpanCount(), "span count of paragraph " + par);
+        for (int i = 0; i < styles.length; i++) {
+            assertEquals(styles[i], spans.getStyleSpan(i).getStyle(), "style of span " + i + " in paragraph " + par);
+        }
+    }
+
 }
