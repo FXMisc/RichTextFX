@@ -67,7 +67,7 @@ public class TwoLevelNavigator implements TwoDimensional {
                 return forward(amount, bias);
             } else if(amount < 0) {
                 return backward(-amount, bias);
-            } else if(minor == 0 && major > 1 && bias == Backward) {
+            } else if(minor == 0 && major > 0 && bias == Backward) {
                 return new Pos(major - 1, elemLength.applyAsInt(major - 1));
             } else if(minor == elemLength.applyAsInt(major) && major < elemCount.getAsInt() - 1 && bias == Forward){
                 return new Pos(major + 1, 0);
