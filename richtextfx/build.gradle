@@ -1,16 +1,16 @@
 buildscript {
     repositories {
+        gradlePluginPortal()
         mavenCentral()
     }
 }
 
 plugins {
     id 'java-library'
-    id 'org.openjfx.javafxplugin' version '0.0.13'
-    id 'org.unbroken-dome.test-sets' version '4.0.0'
-    id 'biz.aQute.bnd.builder' version "5.3.0"
-    id 'maven-publish'
-    id 'signing'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+    id 'org.unbroken-dome.test-sets' version '4.1.0'
+    id 'biz.aQute.bnd.builder' version "7.1.0"
+    id 'com.vanniktech.maven.publish' version '0.34.0'
 }
 
 javafx {
@@ -34,19 +34,22 @@ testSets {
 check.dependsOn integrationTest
 integrationTest.mustRunAfter test
 integrationTest.testClassesDirs = sourceSets.integrationTest.output.classesDirs
-
 dependencies {
     api group: 'org.reactfx', name: 'reactfx', version: '2.0-M5'
     api group: 'org.fxmisc.undo', name: 'undofx', version: '2.1.1'
-    api group: 'org.fxmisc.flowless', name: 'flowless', version: '0.7.4'
+    api group: 'org.fxmisc.flowless', name: 'flowless', version: '0.7.5'
     api group: 'org.fxmisc.wellbehaved', name: 'wellbehavedfx', version: '0.3.3'
 
-    testImplementation group: 'junit', name: 'junit', version: '4.13.2'
+    testCompileOnly 'org.junit.jupiter:junit-jupiter-api:5.14.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter-engine:5.14.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-engine:1.14.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.14.1'
 
-    integrationTestImplementation group: 'junit', name: 'junit', version: '4.13.2'
+    integrationTestImplementation group: 'org.junit.jupiter', name: 'junit-jupiter', version: '5.14.1'
     integrationTestImplementation group: 'com.nitorcreations', name: 'junit-runners', version: '1.2'
-    integrationTestImplementation "org.testfx:testfx-core:4.0.16-alpha"
-    integrationTestImplementation ("org.testfx:testfx-junit:4.0.15-alpha") {
+    integrationTestImplementation "org.testfx:testfx-core:4.0.18"
+    integrationTestImplementation ("org.testfx:testfx-junit:4.0.18") {
         exclude(group: "junit", module: "junit")
     }
 }
@@ -67,7 +70,7 @@ javadoc {
     options.addBooleanOption('Xdoclint:all,-missing,-accessibility', true)
 
     // support for JavaFX properties
-    options.addBooleanOption('javafx', true);
+    options.addBooleanOption('javafx', true)
 
     options.links = [
         // resolve links to Java and JavaFX Javadocs
@@ -89,6 +92,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 
 test {
+    useJUnitPlatform()
     testLogging {
         // Fancy formatting from http://stackoverflow.com/a/36130467/3634630
         // set options for log level LIFECYCLE
@@ -147,82 +151,58 @@ integrationTest {
 }
 
 task javadocJar(type: Jar, dependsOn: javadoc) {
-    classifier = 'javadoc'
+    archiveClassifier = 'javadoc'
     from 'build/docs/javadoc'
 }
 
 task sourcesJar(type: Jar) {
     from sourceSets.main.allSource
-    classifier = 'sources'
+    archiveClassifier = 'sources'
 }
 
-artifacts {
-    archives jar
-    archives javadocJar
-    archives sourcesJar
-}
-
-def doUploadArchives = project.hasProperty('sonatypeUsername') && project.hasProperty('sonatypePassword')
-publish.onlyIf { doUploadArchives }
-
-if(doUploadArchives) {
-    publishing {
-        repositories {
-            maven {
-               def releasesRepoUrl = "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
-               def snapshotsRepoUrl = "https://oss.sonatype.org/content/repositories/snapshots"
-               url = version.endsWith('SNAPSHOT') ? snapshotsRepoUrl : releasesRepoUrl
-                credentials {
-                    username = "${sonatypeUsername}"
-                    password = "${sonatypePassword}"
-                }
+mavenPublishing {
+    repositories {
+        mavenLocal()
+    }
+    pom {
+        name = 'RichTextFX'
+        packaging = 'jar'
+        description = 'Rich-text area for JavaFX'
+        url = 'https://github.com/FXMisc/RichTextFX/#richtextfx'
+   
+        scm {
+            url = 'scm:git@github.com:FXMisc/RichTextFX.git'
+            connection = 'scm:git@github.com:FXMisc/RichTextFX.git'
+            developerConnection = 'scm:git@github.com:FXMisc/RichTextFX.git'
+        }
+   
+        licenses {
+            license {
+                name = 'The BSD 2-Clause License'
+                url = 'http://opensource.org/licenses/BSD-2-Clause'
+                distribution = 'repo'
+            }
+            license {
+                name = 'GPLv2 with the Classpath Exception'
+                url = 'http://www.gnu.org/software/classpath/license.html'
+                distribution = 'repo'
             }
         }
-        publications {
-            richTextFX(MavenPublication) {
-                from components.java
-                artifact sourcesJar
-                artifact javadocJar
-                pom {
-                    name = 'RichTextFX'
-                    packaging = 'jar'
-                    description = 'Rich-text area for JavaFX'
-                    url = 'https://github.com/FXMisc/RichTextFX/#richtextfx'
-               
-                    scm {
-                        url = 'scm:git@github.com:FXMisc/RichTextFX.git'
-                        connection = 'scm:git@github.com:FXMisc/RichTextFX.git'
-                        developerConnection = 'scm:git@github.com:FXMisc/RichTextFX.git'
-                    }
-               
-                    licenses {
-                        license {
-                            name = 'The BSD 2-Clause License'
-                            url = 'http://opensource.org/licenses/BSD-2-Clause'
-                            distribution = 'repo'
-                        }
-                        license {
-                            name = 'GPLv2 with the Classpath Exception'
-                            url = 'http://www.gnu.org/software/classpath/license.html'
-                            distribution = 'repo'
-                        }
-                    }
-               
-                    developers {
-                        developer {
-                            name = 'Tomas Mikula'
-                        }
-                    }
-                }
+   
+        developers {
+            developer {
+                name = 'Tomas Mikula'
+            }
+            developer {
+                name = 'Jordan Martinez'
+            }
+            developer {
+                name = 'Jurgen Doll'
             }
         }
     }
+}
     
-    signing {
-        sign publishing.publications.richTextFX
-    }
-}
-
 task fatJar(type: Jar, dependsOn: classes) {
     archiveAppendix = 'fat'
     manifest.attributes( 'Automatic-Module-Name': 'org.fxmisc.richtext' )
