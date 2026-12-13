@@ -1,10 +1,12 @@
 package org.fxmisc.richtext.model;
 
 import static org.fxmisc.richtext.model.TwoDimensional.Bias.*;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.fxmisc.richtext.model.TwoDimensional.Position;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 public class TwoLevelNavigatorTest {
 
@@ -50,6 +52,42 @@ public class TwoLevelNavigatorTest {
 
         // additional zero backward offset should have no effect
         assertEquals(pos, pos.offsetBy(0, Backward));
+    }
+
+    // Issue #1322: zero backward offset at the start of every element after the first,
+    // including element 1, must move to the end of the previous element
+    @ParameterizedTest
+    @CsvSource({ "4, 3", "3, 2", "2, 1", "1, 0" })
+    public void testZeroOffsetWithBackwardBiasAtEveryElementStart(int majorBefore, int majorAfter) {
+        Position pos = navigator.position(majorBefore, 0);
+        pos = pos.offsetBy(0, Backward);
+        assertEquals(majorAfter, pos.getMajor());
+        assertEquals(10, pos.getMinor());
+
+        // additional zero backward offset should have no effect
+        assertEquals(pos, pos.offsetBy(0, Backward));
+    }
+
+    @Test
+    public void testZeroOffsetWithBackwardBiasAtDocumentStart() {
+        Position pos = navigator.position(0, 0);
+        assertSame(pos, pos.offsetBy(0, Backward));
+    }
+
+    // mirror of the backward case: forward bias at the end of every element except the last
+    @ParameterizedTest
+    @CsvSource({ "0, 1", "1, 2", "2, 3", "3, 4" })
+    public void testZeroOffsetWithForwardBiasAtEveryElementEnd(int majorBefore, int majorAfter) {
+        Position pos = navigator.position(majorBefore, 10);
+        pos = pos.offsetBy(0, Forward);
+        assertEquals(majorAfter, pos.getMajor());
+        assertEquals(0, pos.getMinor());
+    }
+
+    @Test
+    public void testZeroOffsetWithForwardBiasAtDocumentEnd() {
+        Position pos = navigator.position(4, 10);
+        assertSame(pos, pos.offsetBy(0, Forward));
     }
 
     @Test

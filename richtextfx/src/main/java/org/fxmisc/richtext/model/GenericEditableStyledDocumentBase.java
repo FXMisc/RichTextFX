@@ -167,7 +167,8 @@ class GenericEditableStyledDocumentBase<PS, SEG, S> implements EditableStyledDoc
             Position i = styleSpans.position(0, 0);
             List<Paragraph<PS, SEG, S>> pars = new ArrayList<>(d.getParagraphs().size());
             for(Paragraph<PS, SEG, S> p: d.getParagraphs()) {
-                Position j = i.offsetBy(p.length(), Backward);
+                // an empty paragraph must not move back into the previous span (#1322)
+                Position j = (p.length() == 0) ? i : i.offsetBy(p.length(), Backward);
                 StyleSpans<? extends S> spans = styleSpans.subView(i, j);
                 pars.add(p.restyle(0, spans));
                 i = j.offsetBy(1, Forward); // skip the newline
