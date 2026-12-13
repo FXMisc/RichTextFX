@@ -21,7 +21,7 @@ import org.reactfx.value.Val;
 import org.reactfx.value.Var;
 
 import java.text.BreakIterator;
-import java.time.Duration;
+import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -47,7 +47,7 @@ import static org.reactfx.EventStreams.merge;
  */
 public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
 
-    private static final javafx.util.Duration HALF_A_SECOND = javafx.util.Duration.millis(500);
+    private static final Duration HALF_A_SECOND = Duration.millis(500);
 
     private static final EventStream<Boolean> ALWAYS_FALSE = Val.constant(false).values();
     private static final EventStream<Boolean> ALWAYS_TRUE = Val.constant(true).values();
@@ -62,21 +62,18 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
      *                                                                        *
      * ********************************************************************** */
 
-    /**
-     * Controls the blink rate of the caret, when one is displayed. Setting
-     * the duration to zero disables blinking.
-     */
-    private final StyleableObjectProperty<javafx.util.Duration> blinkRate
+    private final StyleableObjectProperty<Duration> blinkRate
             = new CustomStyleableProperty<>(HALF_A_SECOND, "blinkRate", this, BLINK_RATE);
 
     /**
-     * The blink rate of the caret.
+     * Controls the blink rate of the caret, when one is displayed. Setting
+     * the duration to zero disables blinking.
      *
      * Can be styled from CSS using the "-rtfx-blink-rate" property.
      */
-    @Override public ObjectProperty<javafx.util.Duration> blinkRateProperty() { return blinkRate; }
-    @Override public javafx.util.Duration getBlinkRate() { return blinkRate.getValue(); }
-    @Override public void setBlinkRate(javafx.util.Duration rate) { blinkRate.set(rate); }
+    @Override public ObjectProperty<Duration> blinkRateProperty() { return blinkRate; }
+    @Override public Duration getBlinkRate() { return blinkRate.getValue(); }
+    @Override public void setBlinkRate(Duration rate) { blinkRate.set(rate); }
 
     private final SuspendableVal<Integer> position;
     @Override public final int getPosition() { return position.getValue(); }
@@ -177,12 +174,12 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
 
         // The caret is visible in periodic intervals,
         // but only when blinkCaret is true.
-        EventStream<javafx.util.Duration> nonNullBlinkRates = EventStreams.valuesOf(blinkRate).filter(i -> i != null);
+        EventStream<Duration> nonNullBlinkRates = EventStreams.valuesOf(blinkRate).filter(i -> i != null);
         manageSubscription(
                 EventStreams.combine(blinkCaret, nonNullBlinkRates)
                         .flatMap(tuple -> {
                             Boolean blink = tuple.get1();
-                            javafx.util.Duration rate = tuple.get2();
+                            Duration rate = tuple.get2();
                             if(blink) {
                                 return rate.lessThanOrEqualTo(ZERO)
                                         ? Val.constant(true).values()
@@ -324,8 +321,8 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
         subscriptions = subscriptions.and(s);
     }
 
-    private static EventStream<Boolean> booleanPulse(javafx.util.Duration javafxDuration, EventStream<?> restartImpulse) {
-        Duration duration = Duration.ofMillis(Math.round(javafxDuration.toMillis()));
+    private static EventStream<Boolean> booleanPulse(Duration javafxDuration, EventStream<?> restartImpulse) {
+        java.time.Duration duration = java.time.Duration.ofMillis(Math.round(javafxDuration.toMillis()));
         EventStream<?> ticks = EventStreams.restartableTicks(duration, restartImpulse);
         return StateMachine.init(false)
                 .on(restartImpulse.withDefaultEvent(null)).transition((state, impulse) -> true)
@@ -363,9 +360,9 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
      *                                                                        *
      * ********************************************************************** */
 
-    private static final CssMetaData<CaretNode, javafx.util.Duration> BLINK_RATE
+    private static final CssMetaData<CaretNode, Duration> BLINK_RATE
             = new CustomCssMetaData<>("-rtfx-blink-rate", StyleConverter.getDurationConverter(),
-            javafx.util.Duration.millis(500), s -> s.blinkRate
+            Duration.millis(500), s -> s.blinkRate
     );
 
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA_LIST;
