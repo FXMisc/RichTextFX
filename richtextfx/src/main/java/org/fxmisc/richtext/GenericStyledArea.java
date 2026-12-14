@@ -805,9 +805,9 @@ public class GenericStyledArea<PS, SEG, S> extends Region
 
         virtualFlow = VirtualFlow.createVertical(
                 virtualFlowParagraphs,
-                par -> {
+                (index, par) -> {
                     Cell<Paragraph<PS, SEG, S>, ParagraphBox<PS, SEG, S>> cell = createCell(
-                            par,
+                            virtualFlowParagraphs.getSourceIndex(index), par,
                             applyParagraphStyle,
                             nodeFactory);
                     nonEmptyCells.add(cell.getNode());
@@ -1597,6 +1597,37 @@ public class GenericStyledArea<PS, SEG, S> extends Region
         }
     }
 
+    private BiFunction<Integer,Paragraph<PS, SEG, S>,Paragraph<PS, SEG, S>> visibleOnlyStyler;
+    /**
+     * This styler will only be applied to visible Paragraphs, just before being displayed.
+     * <p><b>Important Notes</b></p>
+     * <ol>
+     * <li> The result of this styling does NOT modify the document model.
+     * <li> Paragraph is immutable, so don't return the same object expecting changes.
+     * <li> The styler should return the result of one of Paragraph's restyle methods.
+     * </ol>
+     */
+    public void setVisibleOnlyStyler(BiFunction<Integer,Paragraph<PS, SEG, S>,Paragraph<PS, SEG, S>> styler) {
+        visibleOnlyStyler = styler;
+    }
+
+    /**
+     * Recreates the cells of the given paragraphs, if displayed, so that the visible only styler is reapplied.
+     * Folded (hidden) paragraphs are skipped.
+     *
+     * @param paragraphStart - the first paragraph index, inclusive.
+     * @param paragraphEnd - the last paragraph index, exclusive.
+     */
+    public void refreshParagraphs(int paragraphStart, int paragraphEnd) {
+        int from = Math.max(paragraphStart, 0), to = Math.min(paragraphEnd, getParagraphs().size()) - 1;
+        // folded paragraphs aren't in the virtual flow, so convert to the nearest displayed paragraphs
+        while (from <= to && virtualFlowParagraphs.getViewIndex(from) < 0) from++;
+        while (to >= from && virtualFlowParagraphs.getViewIndex(to) < 0) to--;
+        if (from <= to) {
+            virtualFlow.refreshCells(virtualFlowParagraphs.getViewIndex(from), virtualFlowParagraphs.getViewIndex(to) + 1);
+        }
+    }
+
     @Override
     public void replaceText(int start, int end, String text) {
         StyledDocument<PS, SEG, S> doc = ReadOnlyStyledDocument.fromString(
@@ -1978,10 +2009,11 @@ public class GenericStyledArea<PS, SEG, S> extends Region
      * ********************************************************************** */
 
     private Cell<Paragraph<PS, SEG, S>, ParagraphBox<PS, SEG, S>> createCell(
-            Paragraph<PS, SEG, S> paragraph,
+            Integer index, Paragraph<PS, SEG, S> paragraph,
             BiConsumer<TextFlow, PS> applyParagraphStyle,
             Function<StyledSegment<SEG, S>, Node> nodeFactory) {
 
+        if (visibleOnlyStyler != null) paragraph = visibleOnlyStyler.apply(index, paragraph);
         ParagraphBox<PS, SEG, S> box = new ParagraphBox<>(paragraph, applyParagraphStyle, nodeFactory);
 
         box.highlightTextFillProperty().bind(highlightTextFill);

@@ -57,6 +57,12 @@ public class JavaKeywordsDemo extends Application {
 
     private static final Pattern whiteSpace = Pattern.compile( "^\\s+" );
 
+    /**
+     * true: style only the paragraphs being displayed, using {@link CodeArea#setVisibleOnlyStyler}.
+     * false: restyle the lines that changed, storing the styles in the document.
+     */
+    private static final boolean USE_VISIBLE_ONLY_STYLER = false;
+
     public static void main(String[] args) {
         launch(args);
     }
@@ -69,6 +75,27 @@ public class JavaKeywordsDemo extends Application {
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
         codeArea.setContextMenu(new DefaultContextMenu());
 
+        if (USE_VISIBLE_ONLY_STYLER) {
+            // compute the syntax highlighting only for paragraphs that are about to be displayed.
+            // The styling is NOT stored in the document model, and since each paragraph is styled on its own
+            // this isn't suitable where multi-line syntax is needed, like comment blocks without a leading *
+            codeArea.setVisibleOnlyStyler( (paragraphNo, paragraph) ->
+                    paragraph.restyle( 0, new JavaStyler( paragraph.getText() ).style() ) );
+        } else {
+            enableChangedLinesStyling(codeArea);
+        }
+
+        codeArea.addEventHandler( KeyEvent.KEY_PRESSED, KE -> onKeyPressed(codeArea, KE));
+        codeArea.replaceText(0, 0, sampleCode);
+
+        Scene scene = new Scene(new StackPane(new VirtualizedScrollPane<>(codeArea)), 600, 400);
+        scene.getStylesheets().add(JavaKeywordsDemo.class.getResource("java-keywords.css").toExternalForm());
+        primaryStage.setScene(scene);
+        primaryStage.setTitle("Java Keywords Demo");
+        primaryStage.show();
+    }
+
+    private void enableChangedLinesStyling(CodeArea codeArea) {
         // recompute the syntax highlighting for changed paragraphs, 500 ms after user stops editing area
         Subscription cleanupWhenNoLongerNeedIt = codeArea
 
@@ -87,15 +114,6 @@ public class JavaKeywordsDemo extends Application {
 
         // when no longer need syntax highlighting and wish to clean up memory leaks
         // run: `cleanupWhenNoLongerNeedIt.unsubscribe();`
-
-        codeArea.addEventHandler( KeyEvent.KEY_PRESSED, KE -> onKeyPressed(codeArea, KE));
-        codeArea.replaceText(0, 0, sampleCode);
-
-        Scene scene = new Scene(new StackPane(new VirtualizedScrollPane<>(codeArea)), 600, 400);
-        scene.getStylesheets().add(JavaKeywordsDemo.class.getResource("java-keywords.css").toExternalForm());
-        primaryStage.setScene(scene);
-        primaryStage.setTitle("Java Keywords Demo");
-        primaryStage.show();
     }
 	
 	private List<PlainTextChange> concatChangeLists(List<PlainTextChange> firstChanges, List<PlainTextChange> secondChanges) {
