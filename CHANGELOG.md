@@ -1,5 +1,28 @@
 # Change Log
 
+## [v0.11.8](https://github.com/FXMisc/RichTextFX/tree/v0.11.8) (2026-12-17)
+[Full Changelog](https://github.com/FXMisc/RichTextFX/compare/v0.11.7...v0.11.8)
+
+**Implemented enhancements:**
+
+- Align TextFlowExt with JavaFX 25 getLayoutInfo API [\#1246](https://github.com/FXMisc/RichTextFX/pull/1246)
+- Improve layout performance of folded paragraphs [\#1318](https://github.com/FXMisc/RichTextFX/pull/1318) (Thank you [Col-E](https://github.com/Col-E))
+- Bumped Flowless to 0.7.5
+- Updated Gradle to 8.11.1
+
+**Fixed bugs:**
+
+- Fixed JavaKeywordsDemo not updating highlighting on the correct lines when multiple changes happen in succession [\#1302](https://github.com/FXMisc/RichTextFX/pull/1302) (Thank you [willplatt](https://github.com/willplatt))
+- Null characters are now removed from the end of pasted plain text [\#1305](https://github.com/FXMisc/RichTextFX/pull/1305) (Thank you [willplatt](https://github.com/willplatt))
+- Fixed StyleSpans getStyleRange returning incorrect ranges [\#1324](https://github.com/FXMisc/RichTextFX/pull/1324) (Thank you [Symeon94](https://github.com/Symeon94))
+- Fixed ClassCastException when pasting styled documents [\#1326](https://github.com/FXMisc/RichTextFX/pull/1326) (Thank you [meshya](https://github.com/meshya))
+- Fixed empty paragraphs picking up the previous span's style when restyling [\#1329](https://github.com/FXMisc/RichTextFX/pull/1329) (Thank you [Symeon94](https://github.com/Symeon94))
+
+**Other:**
+
+- Special thanks to [Symeon94](https://github.com/Symeon94) for refactoring caret, selection and paragraph code, expanding unit test coverage, and migrating tests to JUnit 5 [\#1303](https://github.com/FXMisc/RichTextFX/pull/1303)[\#1304](https://github.com/FXMisc/RichTextFX/pull/1304)[\#1306](https://github.com/FXMisc/RichTextFX/pull/1306)[\#1308](https://github.com/FXMisc/RichTextFX/pull/1308)[\#1309](https://github.com/FXMisc/RichTextFX/pull/1309)[\#1311](https://github.com/FXMisc/RichTextFX/pull/1311)[\#1313](https://github.com/FXMisc/RichTextFX/pull/1313)[\#1314](https://github.com/FXMisc/RichTextFX/pull/1314)
+
+
 ## [v0.11.7](https://github.com/FXMisc/RichTextFX/tree/v0.11.7) (2025-11-20)
 [Full Changelog](https://github.com/FXMisc/RichTextFX/compare/v0.11.6...v0.11.7)
 
