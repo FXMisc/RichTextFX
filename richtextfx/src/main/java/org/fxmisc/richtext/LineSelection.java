@@ -41,6 +41,7 @@ class LineSelection<PS, SEG, S> extends SelectionImpl<PS, SEG, S>
     {
         GenericStyledArea<PS, SEG, S> area = getArea();
         int p = area.getCurrentParagraph();
+        if ( area.isParagraphHidden( p ) ) return; // no line on screen to highlight, e.g. while folding
         int start = area.getAbsolutePosition( p, area.getCurrentLineStartInParargraph() );
         int end = area.getAbsolutePosition( p, Math.max(0,area.getCurrentLineEndInParargraph()) );
         super.selectRange( start, (end > start) ? end : start+1  ); // +1 for empty lines

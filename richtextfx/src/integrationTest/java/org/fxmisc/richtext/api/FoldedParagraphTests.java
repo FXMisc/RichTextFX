@@ -8,6 +8,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import org.fxmisc.richtext.CaretNode;
+import org.fxmisc.richtext.InlineCssTextArea;
 import org.fxmisc.richtext.InlineCssTextAreaAppTest;
 import org.junit.Test;
 import org.testfx.util.WaitForAsyncUtils;
@@ -271,6 +272,44 @@ public class FoldedParagraphTests extends InlineCssTextAreaAppTest {
 
         // the folded height should be less than the unfolded height since we folded some paragraphs.
         assertTrue(foldedHeight < unfoldedHeight);
+    }
+
+    @Test
+    public void folding_with_the_line_highlighter_on_works() {
+        interact(() -> {
+            area.replaceText("zero\none\ntwo\nthree\nfour");
+            area.setLineHighlighterOn(true);
+            area.moveTo(4, 0);
+            // folding passes the caret over the fold's last paragraph, which is hidden by then
+            area.foldParagraphs(1, 3);
+
+            assertEquals(1, area.getCurrentParagraph());
+            assertTrue(area.isFolded(3));
+            area.moveTo(4, 0);
+            area.unfoldParagraphs(1);
+            assertFalse(area.isFolded(3));
+        });
+    }
+
+    @Test
+    public void folding_through_one_view_of_a_shared_document_works_in_the_other() {
+        interact(() -> {
+            area.replaceText("zero\none\ntwo\nthree\nfour");
+            InlineCssTextArea other = new InlineCssTextArea(area.getContent());
+            other.setLineHighlighterOn(true);
+            other.resize(200, 200);
+            other.layout();
+            other.moveTo(2, 1);
+
+            area.foldParagraphs(1, 3);
+
+            assertEquals(0, other.getParagraphLinesCount(2));
+            assertEquals(1, other.getParagraphLinesCount(1));
+            other.moveTo(2, 2); // still a hidden paragraph: nothing to draw, and nothing to throw
+            other.requestFollowCaret();
+            other.layout();
+            other.dispose();
+        });
     }
 
     private void assertVisibleParagraph(int allParagraphIndex) {

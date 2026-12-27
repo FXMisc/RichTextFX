@@ -1068,7 +1068,7 @@ public class GenericStyledArea<PS, SEG, S> extends Region
 
     @Override
     public int getParagraphLinesCount(int paragraphIndex) {
-        return isParagraphFolded(paragraphIndex) ? 0 : getCell(paragraphIndex).getLineCount();
+        return isParagraphHidden(paragraphIndex) ? 0 : getCell(paragraphIndex).getLineCount();
     }
 
     @Override
@@ -1744,6 +1744,14 @@ public class GenericStyledArea<PS, SEG, S> extends Region
     }
 
     /**
+     * Whether the paragraph is kept out of the virtual flow and so has no cell. Unlike {@link #isParagraphFolded},
+     * this also holds while a fold is being made, and for a fold made through another area showing the same document.
+     */
+    boolean isParagraphHidden(int index) {
+        return virtualFlowParagraphs.getViewIndex(index) < 0;
+    }
+
+    /**
      * Unfolds paragraphs <code>startingFrom</code> onwards for the currently folded block.
      *
      * <p>The UnaryOperator <code>styleMixin</code> must return a
@@ -1831,7 +1839,7 @@ public class GenericStyledArea<PS, SEG, S> extends Region
             if ( calcWidth <= 0.0 ) calcWidth = getPrefWidth();
 
             for ( int p = 0; p < getParagraphs().size(); p++ ) {
-                if ( ! isParagraphFolded(p) ) {
+                if ( ! isParagraphHidden(p) ) {
                     height += getCell( p ).computePrefHeight( calcWidth );
                 }
             }
@@ -2097,6 +2105,7 @@ public class GenericStyledArea<PS, SEG, S> extends Region
     /** Assumes this method is called within a {@link #suspendVisibleParsWhile(Runnable)} block */
     private void followCaret() {
         int parIdx = getCurrentParagraph();
+        if ( isParagraphHidden( parIdx ) ) return;
         ParagraphBox<PS, SEG, S> paragrafBox = getCell( parIdx );
 
         Bounds caretBounds;
