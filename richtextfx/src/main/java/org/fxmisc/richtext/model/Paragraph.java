@@ -232,7 +232,7 @@ public final class Paragraph<PS, SEG, S> {
         Optional<S> mergedStyle = segmentOps.joinStyle(leftSpan.getStyle(), rightSpan.getStyle());
         if (mergedStyle.isPresent()) {
             StyleSpans<S> updatedLeftSpan = getSubStyle(0, styles.getSpanCount() - 1);
-            StyleSpans<S> updatedRightSpan = getSubStyle(1, styles.getSpanCount());
+            StyleSpans<S> updatedRightSpan = p.getSubStyle(1, p.styles.getSpanCount());
             return updatedLeftSpan
                     .append(mergedStyle.get(), leftSpan.getLength() + rightSpan.getLength())
                     .concat(updatedRightSpan);
