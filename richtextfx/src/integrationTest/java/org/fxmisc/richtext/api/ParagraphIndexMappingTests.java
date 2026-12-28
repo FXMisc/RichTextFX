@@ -1,5 +1,6 @@
 package org.fxmisc.richtext.api;
 
+import javafx.scene.control.Label;
 import javafx.stage.Stage;
 import org.fxmisc.richtext.InlineCssTextAreaAppTest;
 import org.fxmisc.richtext.TextBuildingUtils;
@@ -181,6 +182,105 @@ public class ParagraphIndexMappingTests extends InlineCssTextAreaAppTest {
 
             assertThrows(IllegalArgumentException.class, () -> area.visibleParToAllParIndex(-1));
             assertThrows(IllegalArgumentException.class, () -> area.visibleParToAllParIndex(Integer.MAX_VALUE));
+        });
+    }
+
+    @Test
+    public void deleting_a_line_inside_a_fold_updates_the_indices_below_it() {
+        foldFirstLines();
+
+        interact(() -> area.deleteText(2, 0, 3, 0));
+
+        assertIndicesBelowFold(3);
+    }
+
+    @Test
+    public void inserting_lines_inside_a_fold_updates_the_indices_below_it() {
+        foldFirstLines();
+
+        interact(() -> area.insertText(2, 1, "X\nY\nZ"));
+
+        assertIndicesBelowFold(6);
+    }
+
+    @Test
+    public void undoing_an_edit_inside_a_fold_restores_the_indices_below_it() {
+        foldFirstLines();
+
+        interact(() -> area.deleteText(2, 0, 3, 0));
+        assertIndicesBelowFold(3);
+
+        interact(() -> area.undo());
+        assertIndicesBelowFold(4);
+    }
+
+    @Test
+    public void moving_a_line_between_folds_updates_the_indices_between_them() {
+        interact(() -> {
+            area.replaceText("zero\none\ntwo\nthree\nfour\nfive\nsix\nseven");
+            area.foldParagraphs(1, 3);
+            area.foldParagraphs(5, 6);
+        });
+        assertVisibleMapping(4, 2);
+
+        // one change that leaves the number of paragraphs as it was. The inserted line is copied from the
+        // second fold, because the insertText methods of a multi-change don't keep the fold style.
+        interact(() -> {
+            int startOfSix = area.getAbsolutePosition(6, 0);
+            area.createMultiChange(2)
+                    .deleteText(2, 0, 3, 0)
+                    .insert(startOfSix + 1, area.subDocument(startOfSix - 1, startOfSix + 1))
+                    .commit();
+        });
+
+        assertEquals(8, area.getParagraphs().size());
+        assertVisibleMapping(3, 2);
+        assertVisibleMapping(4, 3);
+        assertVisibleMapping(7, 4);
+    }
+
+    @Test
+    public void visible_par_to_all_par_index_is_correct_right_after_deleting_lines_above_the_view() {
+        interact(() -> area.showParagraphAtTop(40));
+
+        // the index has to be right before the next layout pulse, so this is all in one interact call
+        interact(() -> {
+            area.deleteText(10, 0, 13, 0);
+            assertEquals(37, area.visibleParToAllParIndex(0));
+        });
+    }
+
+    @Test
+    public void all_par_to_visible_par_index_is_correct_right_after_deleting_lines_above_the_view() {
+        interact(() -> area.showParagraphAtTop(40));
+
+        // the index has to be right before the next layout pulse, so this is all in one interact call
+        interact(() -> {
+            area.deleteText(10, 0, 13, 0);
+            assertEquals(Optional.of(0), area.allParToVisibleParIndex(37));
+        });
+    }
+
+    /** Leaves "zero", "one", "four" and "five" visible, with their paragraph index as the paragraph graphic. */
+    private void foldFirstLines() {
+        interact(() -> {
+            area.setParagraphGraphicFactory(i -> new Label(String.valueOf(i)));
+            area.replaceText("zero\none\ntwo\nthree\nfour\nfive");
+            area.foldParagraphs(1, 3);
+        });
+        assertIndicesBelowFold(4);
+    }
+
+    private void assertIndicesBelowFold(int indexOfFour) {
+        interact(() -> {
+            assertEquals("four", area.getParagraph(indexOfFour).getText());
+            assertVisibleMapping(0, 0);
+            assertVisibleMapping(1, 1);
+            assertVisibleMapping(indexOfFour, 2);
+            assertVisibleMapping(indexOfFour + 1, 3);
+            for (int i : new int[] { 0, 1, indexOfFour, indexOfFour + 1 }) {
+                assertEquals(String.valueOf(i), ((Label) area.getParagraphGraphic(i)).getText());
+            }
         });
     }
 
