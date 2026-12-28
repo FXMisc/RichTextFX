@@ -2075,6 +2075,21 @@ public class GenericStyledArea<PS, SEG, S> extends Region
         Subscription selectionSubscription = selectionSet.addSubscriber(subscribeToSelection);
 
         return new Cell<Paragraph<PS, SEG, S>, ParagraphBox<PS, SEG, S>>() {
+
+            /** The index of this cell in {@link #virtualFlowParagraphs}, or -1 if it has not been set yet. */
+            private int viewIndex = -1;
+
+            // Adding or removing folded paragraphs shifts the source index of the paragraphs below them, but not their
+            // index in virtualFlowParagraphs, so the virtual flow doesn't call updateIndex for that. This relies on
+            // virtualFlowParagraphs, which started observing the paragraphs before any cell did, being up to date here.
+            private final Subscription sourceIndexSubscription = getParagraphs().observeChanges(ch -> updateBoxIndex());
+
+            private void updateBoxIndex() {
+                if (viewIndex >= 0 && viewIndex < virtualFlowParagraphs.size()) {
+                    box.setIndex(virtualFlowParagraphs.getSourceIndex(viewIndex));
+                }
+            }
+
             @Override
             public ParagraphBox<PS, SEG, S> getNode() {
                 return box;
@@ -2082,6 +2097,7 @@ public class GenericStyledArea<PS, SEG, S> extends Region
 
             @Override
             public void updateIndex(int index) {
+                viewIndex = index;
                 box.setIndex(virtualFlowParagraphs.getSourceIndex(index));
             }
 
@@ -2092,6 +2108,8 @@ public class GenericStyledArea<PS, SEG, S> extends Region
                 box.graphicFactoryProperty().unbind();
                 box.graphicOffset.unbind();
                 box.dispose();
+
+                sourceIndexSubscription.unsubscribe();
 
                 firstParPseudoClass.unsubscribe();
                 lastParPseudoClass.unsubscribe();
