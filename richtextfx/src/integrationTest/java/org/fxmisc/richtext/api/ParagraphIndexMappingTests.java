@@ -239,6 +239,28 @@ public class ParagraphIndexMappingTests extends InlineCssTextAreaAppTest {
         assertVisibleMapping(7, 4);
     }
 
+    @Test
+    public void visible_par_to_all_par_index_is_correct_right_after_deleting_lines_above_the_view() {
+        interact(() -> area.showParagraphAtTop(40));
+
+        // the index has to be right before the next layout pulse, so this is all in one interact call
+        interact(() -> {
+            area.deleteText(10, 0, 13, 0);
+            assertEquals(37, area.visibleParToAllParIndex(0));
+        });
+    }
+
+    @Test
+    public void all_par_to_visible_par_index_is_correct_right_after_deleting_lines_above_the_view() {
+        interact(() -> area.showParagraphAtTop(40));
+
+        // the index has to be right before the next layout pulse, so this is all in one interact call
+        interact(() -> {
+            area.deleteText(10, 0, 13, 0);
+            assertEquals(Optional.of(0), area.allParToVisibleParIndex(37));
+        });
+    }
+
     /** Leaves "zero", "one", "four" and "five" visible, with their paragraph index as the paragraph graphic. */
     private void foldFirstLines() {
         interact(() -> {

@@ -1002,6 +1002,8 @@ public class GenericStyledArea<PS, SEG, S> extends Region
         
         if ( virtualIndex >= 0 )
         {
+            // the first and last visible index are those of the last layout, so bring them up to date with any changes
+            virtualFlow.layout();
             int firstVisibleIndex = virtualFlow.getFirstVisibleIndex();
             int lastVisibleIndex = virtualFlow.getLastVisibleIndex();
             
@@ -1025,6 +1027,8 @@ public class GenericStyledArea<PS, SEG, S> extends Region
         }
 
         try {
+            // the first visible index is that of the last layout, so bring it up to date with any changes
+            virtualFlow.layout();
             Cell<Paragraph<PS,SEG,S>, ParagraphBox<PS,SEG,S>> visibleCell = null;
 
             if ( visibleParIndex > 0 ) visibleCell = virtualFlow.visibleCells().get( visibleParIndex );
