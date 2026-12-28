@@ -7,7 +7,9 @@ import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.shape.Path;
 import org.fxmisc.richtext.CaretNode;
+import org.fxmisc.richtext.InlineCssTextArea;
 import org.fxmisc.richtext.InlineCssTextAreaAppTest;
 import org.junit.Test;
 import org.testfx.util.WaitForAsyncUtils;
@@ -98,6 +100,25 @@ public class FoldedParagraphTests extends InlineCssTextAreaAppTest {
                         assertTrue(charBounds.isPresent());
                     }
                 }
+            }
+        });
+    }
+
+    @Test
+    public void character_bounds_of_an_empty_range_are_empty_for_folded_paragraph() {
+        interact(() -> {
+            // fold 'bbb' paragraph, so that 'aaa' and 'ccc' are visible
+            area.replaceText("aaa\nbbb\nccc");
+            area.foldParagraphs(0, 1);
+
+            // from == to takes a different path to a range with characters in it
+            for (int column = 0; column <= 3; column++) {
+                int visible = area.getAbsolutePosition(0, column);
+                int folded = area.getAbsolutePosition(1, column);
+                int visibleAfterFold = area.getAbsolutePosition(2, column);
+                assertTrue(area.getCharacterBoundsOnScreen(visible, visible).isPresent());
+                assertFalse(area.getCharacterBoundsOnScreen(folded, folded).isPresent());
+                assertTrue(area.getCharacterBoundsOnScreen(visibleAfterFold, visibleAfterFold).isPresent());
             }
         });
     }
@@ -271,6 +292,74 @@ public class FoldedParagraphTests extends InlineCssTextAreaAppTest {
 
         // the folded height should be less than the unfolded height since we folded some paragraphs.
         assertTrue(foldedHeight < unfoldedHeight);
+    }
+
+    @Test
+    public void folding_with_the_line_highlighter_on_works() {
+        interact(() -> {
+            area.replaceText("zero\none\ntwo\nthree\nfour");
+            area.setLineHighlighterOn(true);
+            area.moveTo(4, 0);
+            // folding passes the caret over the fold's last paragraph, which is hidden by then
+            area.foldParagraphs(1, 3);
+
+            assertEquals(1, area.getCurrentParagraph());
+            assertTrue(area.isFolded(3));
+            area.moveTo(4, 0);
+            area.unfoldParagraphs(1);
+            assertFalse(area.isFolded(3));
+        });
+    }
+
+    @Test
+    public void folding_through_one_view_of_a_shared_document_works_in_the_other() {
+        interact(() -> {
+            area.replaceText("zero\none\ntwo\nthree\nfour");
+            InlineCssTextArea other = new InlineCssTextArea(area.getContent());
+            other.setLineHighlighterOn(true);
+            other.resize(200, 200);
+            other.layout();
+            other.moveTo(2, 1);
+
+            area.foldParagraphs(1, 3);
+
+            assertEquals(0, other.getParagraphLinesCount(2));
+            assertEquals(1, other.getParagraphLinesCount(1));
+            other.moveTo(2, 2); // still a hidden paragraph: nothing to draw, and nothing to throw
+            other.requestFollowCaret();
+            other.layout();
+            other.dispose();
+        });
+    }
+
+    @Test
+    public void line_highlight_is_cleared_when_caret_moves_into_a_folded_paragraph() {
+        interact(() -> {
+            area.replaceText("zero\none\ntwo");
+            area.foldParagraphs(1, 2);
+            area.setLineHighlighterOn(true);
+            area.moveTo(0, 2);
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> assertTrue(isLineHighlightShowing()));
+
+        // the caret is allowed into the last paragraph even when it's folded
+        interact(() -> area.moveTo(area.getLength()));
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> {
+            assertEquals(2, area.getCurrentParagraph());
+            assertFalse(isLineHighlightShowing());
+        });
+
+        // and the highlight returns with the caret
+        interact(() -> area.moveTo(0, 2));
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> assertTrue(isLineHighlightShowing()));
+    }
+
+    private boolean isLineHighlightShowing() {
+        return area.lookupAll(".line-highlighter").stream()
+                .anyMatch(path -> !((Path) path).getElements().isEmpty());
     }
 
     private void assertVisibleParagraph(int allParagraphIndex) {
