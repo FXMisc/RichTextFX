@@ -105,6 +105,25 @@ public class FoldedParagraphTests extends InlineCssTextAreaAppTest {
     }
 
     @Test
+    public void character_bounds_of_an_empty_range_are_empty_for_folded_paragraph() {
+        interact(() -> {
+            // fold 'bbb' paragraph, so that 'aaa' and 'ccc' are visible
+            area.replaceText("aaa\nbbb\nccc");
+            area.foldParagraphs(0, 1);
+
+            // from == to takes a different path to a range with characters in it
+            for (int column = 0; column <= 3; column++) {
+                int visible = area.getAbsolutePosition(0, column);
+                int folded = area.getAbsolutePosition(1, column);
+                int visibleAfterFold = area.getAbsolutePosition(2, column);
+                assertTrue(area.getCharacterBoundsOnScreen(visible, visible).isPresent());
+                assertFalse(area.getCharacterBoundsOnScreen(folded, folded).isPresent());
+                assertTrue(area.getCharacterBoundsOnScreen(visibleAfterFold, visibleAfterFold).isPresent());
+            }
+        });
+    }
+
+    @Test
     public void caret_bounds_are_empty_for_caret_in_folded_paragraph() {
         // fold 'one' paragraph, so that 'zero' and 'two' are visible
         interact(() -> {

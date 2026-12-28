@@ -1084,8 +1084,10 @@ public class GenericStyledArea<PS, SEG, S> extends Region
         }
 
         if (from == to) {
-            CaretNode cursor = new CaretNode( "", this, from );
             int parIdx = offsetToPosition( from, Bias.Forward ).getMajor();
+            if ( isParagraphHidden( parIdx ) ) return Optional.empty();
+
+            CaretNode cursor = new CaretNode( "", this, from );
             ParagraphBox<?,?,?> paragrafBox = getCell( parIdx );
             paragrafBox.caretsProperty().add( cursor );
             Bounds cursorBounds = paragrafBox.getCaretBoundsOnScreen( cursor );
