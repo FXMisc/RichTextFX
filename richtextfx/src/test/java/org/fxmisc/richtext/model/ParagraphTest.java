@@ -332,4 +332,18 @@ public class ParagraphTest {
                 new String[] {"text", "unknown", "keyword", "text"},
                 0, 3, 3, 10, 10, 12, 12, 18);
     }
+
+    @Test
+    @DisplayName("Concat with a merged style keeps the remaining styles of the appended paragraph")
+    public void concatWithMergedStyleKeepsRemainingStylesOfAppendedParagraph() {
+        SegmentOps<String, String> ops = SegmentOps.styledTextOps((a, b) -> a.equals(b) ? Optional.of(a) : Optional.empty());
+        Paragraph<String, String, String> left = new Paragraph<>("", ops, "abc",
+                new StyleSpansBuilder<String>().add("x", 1).add("y", 2).create());
+        Paragraph<String, String, String> right = new Paragraph<>("", ops, "defgh",
+                new StyleSpansBuilder<String>().add("y", 1).add("z", 4).create());
+
+        StyleSpans<String> spans = left.concat(right).getStyleSpans();
+
+        assertEquals(new StyleSpansBuilder<String>().add("x", 1).add("y", 3).add("z", 4).create(), spans);
+    }
 }
