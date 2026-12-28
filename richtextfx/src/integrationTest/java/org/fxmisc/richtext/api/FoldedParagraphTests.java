@@ -7,6 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.shape.Path;
 import org.fxmisc.richtext.CaretNode;
 import org.fxmisc.richtext.InlineCssTextArea;
 import org.fxmisc.richtext.InlineCssTextAreaAppTest;
@@ -310,6 +311,36 @@ public class FoldedParagraphTests extends InlineCssTextAreaAppTest {
             other.layout();
             other.dispose();
         });
+    }
+
+    @Test
+    public void line_highlight_is_cleared_when_caret_moves_into_a_folded_paragraph() {
+        interact(() -> {
+            area.replaceText("zero\none\ntwo");
+            area.foldParagraphs(1, 2);
+            area.setLineHighlighterOn(true);
+            area.moveTo(0, 2);
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> assertTrue(isLineHighlightShowing()));
+
+        // the caret is allowed into the last paragraph even when it's folded
+        interact(() -> area.moveTo(area.getLength()));
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> {
+            assertEquals(2, area.getCurrentParagraph());
+            assertFalse(isLineHighlightShowing());
+        });
+
+        // and the highlight returns with the caret
+        interact(() -> area.moveTo(0, 2));
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> assertTrue(isLineHighlightShowing()));
+    }
+
+    private boolean isLineHighlightShowing() {
+        return area.lookupAll(".line-highlighter").stream()
+                .anyMatch(path -> !((Path) path).getElements().isEmpty());
     }
 
     private void assertVisibleParagraph(int allParagraphIndex) {
