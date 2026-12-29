@@ -38,7 +38,15 @@ public class CharacterHit {
      * (e.g. the area, the paragraph in an area, the line in a paragraph) and the character is trailing.
      */
     public static CharacterHit trailingHalfOf(int charIdx) {
-        return new CharacterHit(OptionalInt.of(charIdx), charIdx + 1);
+        return trailingHalfOf(charIdx, charIdx + 1);
+    }
+
+    /**
+     * Same as {@link #trailingHalfOf(int)} for a character that ends at the given position,
+     * because it can consist of more than one {@code char}, e.g. an emoji.
+     */
+    static CharacterHit trailingHalfOf(int charIdx, int charEnd) {
+        return new CharacterHit(OptionalInt.of(charIdx), charEnd);
     }
 
     private final OptionalInt charIdx;
@@ -59,7 +67,8 @@ public class CharacterHit {
 
     /**
      * When {@link #getCharacterIndex()} is present, returns either the same value as {@link #getCharacterIndex()} when
-     * the character index is leading and {@code getCharacterIndex() + 1} when the index is trailing.
+     * the character index is leading and the position after that character when the index is trailing.
+     * That is {@code getCharacterIndex() + 1}, or more for a character made up of several {@code char}s, e.g. an emoji.
      * When {@link #getCharacterIndex()} is absent, returns the bounds of that visible entity (either {@code 0} or
      * the length of the area, the length of a paragraph, or the character count of a line).
      */

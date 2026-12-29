@@ -13,21 +13,20 @@ import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.PathElement;
 import javafx.scene.text.Text;
-import javafx.scene.text.TextFlow;
 
 /**
  * @author Jurgen (admedfx@gmail.com)
  */
 class TextFlowLayout
 {
-    private TextFlow flow;
+    private TextFlowExt flow;
     private List<TextFlowSpan> lineMetrics = new ArrayList<>();
     private int lineCount = -1;
 
     private static final TextFlowSpan EMPTY_SPAN = new TextFlowSpan( 0, 0, 0, 0, 0 );
 
 
-    TextFlowLayout( TextFlow tf ) {
+    TextFlowLayout( TextFlowExt tf ) {
         tf.getChildren().addListener( (Observable ob) -> lineCount = -1 );
         tf.widthProperty().addListener( (Observable ob) -> lineCount = -1 );
         flow = tf;
@@ -111,8 +110,7 @@ class TextFlowLayout
 
                     // hitTest queries TextFlow layout internally and returns the position of the
                     // last char (nearest endPoint) on the line, irrespective of the current Text node !
-                    int segLen = flow.hitTest( endPoint ).getCharIndex();
-                    segLen -= totCharSoFar - 1;
+                    int segLen = flow.getCharacterEnd( flow.hitTest( endPoint ).getCharIndex() ) - totCharSoFar;
 
                     if ( ele == 1 && nodeMinY < prevMaxY ) {
                         adjustLineMetrics( segLen, segWidth - ((MoveTo) shape[ele-1]).getX(), charHeight );
