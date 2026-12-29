@@ -275,10 +275,10 @@ public class ParagraphTest {
                 new String[] {"text", "unknown", "keyword", "out"},
                 0, 3, 3, 10, 10, 11, 11, 18);
 
-        // Restyle out of bound
-        checkStyle(p3.restyle(11, 19, "out"), 19,
+        // Restyling past the end stops at the paragraph boundary.
+        checkStyle(p3.restyle(11, 19, "out"), 18,
                 new String[] {"text", "unknown", "keyword", "out"},
-                0, 3, 3, 10, 10, 11, 11, 19);
+                0, 3, 3, 10, 10, 11, 11, 18);
 
         // From > length, no changes
         checkStyle(p3.restyle(19, 20, "out"), 18,
@@ -290,20 +290,16 @@ public class ParagraphTest {
                 new String[] {"text", "unknown", "keyword", "text"},
                 0, 3, 3, 10, 10, 12, 12, 18);
 
-        // To < 0
-        // This look very odd
-        checkStyle(p3.restyle(-2, -1, "in"), 20,
-                new String[] {"in", "text", "unknown", "keyword", "text"},
-                0, 1, 1, 4, 4, 11, 11, 13, 13, 20);
+        // A range before the paragraph leaves the styles unchanged.
+        assertSame(p3, p3.restyle(-2, -1, "in"));
 
         // To < from
         assertThrows(IllegalArgumentException.class, () -> p3.restyle(10, 8, "in"));
 
-        // Style fully the first part starting from negative number
-        // This look very odd
-        checkStyle(p3.restyle(-1, 3, "replace"), 19,
+        // A range starting before the paragraph is clipped to its start.
+        checkStyle(p3.restyle(-1, 3, "replace"), 18,
                 new String[] {"replace", "unknown", "keyword", "text"},
-                0, 4, 4, 11, 11, 13, 13, 19);
+                0, 3, 3, 10, 10, 12, 12, 18);
 
         // Restyle the whole thing
         StyleSpansBuilder<String> builder = new StyleSpansBuilder<>();
