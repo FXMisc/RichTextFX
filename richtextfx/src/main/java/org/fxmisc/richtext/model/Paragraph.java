@@ -319,8 +319,21 @@ public final class Paragraph<PS, SEG, S> {
         return new Paragraph<>(paragraphStyle, segmentOps, segments, StyleSpans.singleton(style, length()));
     }
 
+    /**
+     * Applies the style to the part of {@code [from, to)} inside this paragraph.
+     * For example, calling {@code restyle(2, 10, style)} on a five-character
+     * paragraph changes the style of its last three characters.
+     */
     public Paragraph<PS, SEG, S> restyle(int from, int to, S style) {
         if(from < length()) {
+            if(to < from) {
+                throw new IllegalArgumentException("End must not precede start");
+            }
+            from = Math.max(0, from);
+            to = Math.min(to, length());
+            if(from >= to) {
+                return this;
+            }
             StyleSpans<S> left = styles.subView(0, from);
             StyleSpans<S> right = styles.subView(to, length());
             StyleSpans<S> updatedStyles = left.append(style, to - from).concat(right);
