@@ -15,8 +15,10 @@ import org.junit.runner.RunWith;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
+import static javafx.scene.input.KeyCode.END;
 import static javafx.scene.input.MouseButton.PRIMARY;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.testfx.util.WaitForAsyncUtils.asyncFx;
 
 @RunWith(NestedRunner.class)
@@ -211,6 +213,90 @@ public class HitTests extends InlineCssTextAreaAppTest {
                 runTest();
             }
 
+        }
+
+    }
+
+    public class When_Characters_Consist_Of_Several_Chars {
+
+        // a surrogate pair, so two chars
+        private static final String EMOJI = "\uD83D\uDE00";
+
+        @Test
+        public void clicking_right_edge_of_emoji_moves_caret_after_it() throws InterruptedException, ExecutionException {
+            interact(() -> area.replaceText("Hi " + EMOJI + " there"));
+
+            Bounds b = asyncFx(() -> area.getCharacterBoundsOnScreen(3, 5).get()).get();
+            moveTo(b.getMaxX() - 2, b.getMinY() + b.getHeight() / 2).clickOn(PRIMARY);
+
+            assertEquals(5, area.getCaretPosition());
+        }
+
+        @Test
+        public void end_moves_caret_after_emoji_at_end_of_line() {
+            interact(() -> {
+                area.replaceText("Hi " + EMOJI);
+                area.moveTo(0);
+            });
+
+            type(END);
+
+            assertEquals(area.getLength(), area.getCaretPosition());
+        }
+
+        @Test
+        public void end_moves_caret_after_combining_accent_at_end_of_line() {
+            interact(() -> {
+                area.replaceText("cafe\u0301");
+                area.moveTo(0);
+            });
+
+            type(END);
+
+            assertEquals(area.getLength(), area.getCaretPosition());
+        }
+
+        @Test
+        public void end_stays_in_paragraph_when_style_ends_between_letter_and_accent() {
+            interact(() -> {
+                area.replaceText("cafe\u0301\nnext");
+                area.setStyle(0, 4, "-fx-fill: red;");
+                area.moveTo(0);
+            });
+
+            type(END);
+
+            assertEquals(area.getParagraphLength(0), area.getCaretPosition());
+        }
+
+        @Test
+        public void end_stays_in_paragraph_when_style_ends_inside_flag() {
+            interact(() -> {
+                // two regional indicators, so two surrogate pairs
+                area.replaceText("\uD83C\uDDFF\uD83C\uDDE6");
+                area.setStyle(0, 2, "-fx-fill: red;");
+                area.moveTo(0);
+            });
+
+            type(END);
+
+            assertEquals(area.getLength(), area.getCaretPosition());
+        }
+
+        @Test
+        public void home_and_end_do_not_move_caret_inside_emoji_in_wrapped_paragraph() {
+            interact(() -> {
+                area.setWrapText(true);
+                area.replaceText(EMOJI.repeat(100));
+            });
+            assertTrue(area.getParagraphLinesCount(0) > 1);
+
+            for (int position = 0; position <= area.getLength(); position += EMOJI.length()) {
+                int caret = position;
+                interact(() -> area.moveTo(caret));
+                assertEquals("line start", 0, area.getCurrentLineStartInParargraph() % EMOJI.length());
+                assertEquals("line end", 0, area.getCurrentLineEndInParargraph() % EMOJI.length());
+            }
         }
 
     }

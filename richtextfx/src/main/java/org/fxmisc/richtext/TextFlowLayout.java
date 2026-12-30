@@ -13,21 +13,20 @@ import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.PathElement;
 import javafx.scene.text.Text;
-import javafx.scene.text.TextFlow;
 
 /**
  * @author Jurgen (admedfx@gmail.com)
  */
 class TextFlowLayout
 {
-    private TextFlow flow;
+    private TextFlowExt flow;
     private List<TextFlowSpan> lineMetrics = new ArrayList<>();
     private int lineCount = -1;
 
     private static final TextFlowSpan EMPTY_SPAN = new TextFlowSpan( 0, 0, 0, 0, 0 );
 
 
-    TextFlowLayout( TextFlow tf ) {
+    TextFlowLayout( TextFlowExt tf ) {
         tf.getChildren().addListener( (Observable ob) -> lineCount = -1 );
         tf.widthProperty().addListener( (Observable ob) -> lineCount = -1 );
         flow = tf;
@@ -84,7 +83,8 @@ class TextFlowLayout
 
             Bounds nodeBounds = n.getBoundsInParent();
             int length = (n instanceof Text) ? ((Text) n).getText().length() : 1;
-            PathElement[] shape = flow.rangeShape( totCharSoFar, totCharSoFar+length );
+            int nodeEnd = totCharSoFar + length;
+            PathElement[] shape = flow.rangeShape( totCharSoFar, nodeEnd );
             double lines = Math.max( 1.0, Math.floor( shape.length / 5 ) );
             double nodeMinY = Math.max( 0.0, nodeBounds.getMinY() );
 
@@ -112,7 +112,10 @@ class TextFlowLayout
                     // hitTest queries TextFlow layout internally and returns the position of the
                     // last char (nearest endPoint) on the line, irrespective of the current Text node !
                     int segLen = flow.hitTest( endPoint ).getCharIndex();
-                    segLen -= totCharSoFar - 1;
+                    // The character there can continue in the next node, ...
+                    int segEnd = flow.getCharacterEnd( segLen );
+                    // ... which adds its own length, so stop at this node's end.
+                    segLen = Math.min( segEnd, nodeEnd ) - totCharSoFar;
 
                     if ( ele == 1 && nodeMinY < prevMaxY ) {
                         adjustLineMetrics( segLen, segWidth - ((MoveTo) shape[ele-1]).getX(), charHeight );

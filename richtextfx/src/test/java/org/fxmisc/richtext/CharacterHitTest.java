@@ -37,4 +37,11 @@ public class CharacterHitTest {
         checkHit(CharacterHit.trailingHalfOf(2), 3, 2);
         checkHit(CharacterHit.trailingHalfOf(2).offset(12), 15, 14);
     }
+
+    @Test
+    @DisplayName("Character hit trailing half of a character that consists of two chars")
+    void trailingHalfOfTwoChars() {
+        checkHit(CharacterHit.trailingHalfOf(2, 4), 4, 2);
+        checkHit(CharacterHit.trailingHalfOf(2, 4).offset(12), 16, 14);
+    }
 }

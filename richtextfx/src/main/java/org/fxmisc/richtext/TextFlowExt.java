@@ -1,17 +1,21 @@
 package org.fxmisc.richtext;
 
+import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import javafx.beans.Observable;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
 import javafx.scene.control.IndexRange;
 import javafx.scene.shape.ArcTo;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.PathElement;
 import javafx.scene.text.HitInfo;
+import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 
 /**
@@ -32,6 +36,46 @@ class TextFlowExt extends TextFlow {
         return layout;
     }
 
+    /** Finds the character boundaries of the text in this flow, or null if it still has to be created for that text. */
+    private BreakIterator characterIterator;
+
+    {
+        getChildren().addListener( (Observable ob) -> characterIterator = null );
+    }
+
+    private BreakIterator characterIterator() {
+        if ( characterIterator == null ) {
+            StringBuilder text = new StringBuilder();
+            for ( Node n : getChildrenUnmodifiable() ) if ( n.isManaged() ) {
+                // any other node takes up one position, see TextFlowLayout
+                text.append( n instanceof Text ? ((Text) n).getText() : "\uFFFC" );
+            }
+            characterIterator = BreakIterator.getCharacterInstance();
+            characterIterator.setText( text.toString() );
+        }
+        return characterIterator;
+    }
+
+    /**
+     * Returns the start of the character that the {@code char} at the given index belongs to. This is usually the same
+     * index, but some characters consist of more than one {@code char}, e.g. an emoji or a letter with a combining accent.
+     */
+    int getCharacterStart(int charIdx) {
+        BreakIterator iterator = characterIterator();
+        if ( charIdx <= 0 || charIdx >= iterator.last() || iterator.isBoundary( charIdx ) ) return charIdx;
+        return iterator.preceding( charIdx );
+    }
+
+    /**
+     * Returns the end (exclusive) of the character that the {@code char} at the given index belongs to.
+     * @see #getCharacterStart(int)
+     */
+    int getCharacterEnd(int charIdx) {
+        BreakIterator iterator = characterIterator();
+        if ( charIdx < 0 || charIdx >= iterator.last() ) return charIdx;
+        return iterator.following( charIdx );
+    }
+
     int getLineCount() {
         return textLayout().getTextLineCount();
     }
@@ -43,7 +87,7 @@ class TextFlowExt extends TextFlow {
     int getLineEndPosition(int charIdx) {
         int line = getLineOfCharacter( charIdx );
         int end = textLayout().getTextLine( line, false ).end();
-        if ( line < (getLineCount() - 1) ) end--; // trailing space
+        if ( line < (getLineCount() - 1) ) end = getCharacterStart( end - 1 ); // trailing space
         return end;
     }
 
@@ -169,29 +213,34 @@ class TextFlowExt extends TextFlow {
         Rectangle2D lineBounds = textLayout().getTextLine( line, false ).bounds();
         HitInfo hit = hitTest(new Point2D(x, y));
         int charIdx = hit.getCharIndex();
-        boolean leading = hit.isLeading();
 
         if (y >= lineBounds.getMaxY()) {
             return CharacterHit.insertionAt(charIdx);
         }
 
+        int charStart = getCharacterStart(charIdx);
+        // A character can be drawn as several glyphs. A hit on any but the first one is never at its leading edge.
+        boolean leading = (hit.isLeading() && charIdx == charStart);
+        int charEnd = getCharacterEnd(charIdx);
+        
         if ( ! leading && getLineCount() > 1) {
             // If this is a wrapped paragraph and hit character is at end of hit line, make sure that the
             // "character hit" stays at the end of the hit line (and not at the beginning of the next line).
-            leading = (getLineOfCharacter(charIdx) + 1 < getLineCount() && charIdx + 1 >= textLayout().getTextLine( line, false ).end());
+            leading = (getLineOfCharacter(charIdx) + 1 < getLineCount() && charEnd >= textLayout().getTextLine( line, false ).end());
+            if (leading) charIdx = charStart;
         }
 
         if(x < lineBounds.getMinX() || x > lineBounds.getMaxX()) {
             if(leading) {
                 return CharacterHit.insertionAt(charIdx);
             } else {
-                return CharacterHit.insertionAt(charIdx + 1);
+                return CharacterHit.insertionAt(charEnd);
             }
         } else {
             if(leading) {
                 return CharacterHit.leadingHalfOf(charIdx);
             } else {
-                return CharacterHit.trailingHalfOf(charIdx);
+                return CharacterHit.trailingHalfOf(charIdx, charEnd);
             }
         }
     }
