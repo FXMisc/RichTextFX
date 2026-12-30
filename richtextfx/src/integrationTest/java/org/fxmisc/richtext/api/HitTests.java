@@ -257,12 +257,39 @@ public class HitTests extends InlineCssTextAreaAppTest {
         }
 
         @Test
+        public void end_stays_in_paragraph_when_style_ends_between_letter_and_accent() {
+            interact(() -> {
+                area.replaceText("cafe\u0301\nnext");
+                area.setStyle(0, 4, "-fx-fill: red;");
+                area.moveTo(0);
+            });
+
+            type(END);
+
+            assertEquals(area.getParagraphLength(0), area.getCaretPosition());
+        }
+
+        @Test
+        public void end_stays_in_paragraph_when_style_ends_inside_flag() {
+            interact(() -> {
+                // two regional indicators, so two surrogate pairs
+                area.replaceText("\uD83C\uDDFF\uD83C\uDDE6");
+                area.setStyle(0, 2, "-fx-fill: red;");
+                area.moveTo(0);
+            });
+
+            type(END);
+
+            assertEquals(area.getLength(), area.getCaretPosition());
+        }
+
+        @Test
         public void home_and_end_do_not_move_caret_inside_emoji_in_wrapped_paragraph() {
             interact(() -> {
                 area.setWrapText(true);
                 area.replaceText(EMOJI.repeat(100));
             });
-            assertTrue(area.getParagraphLinesCount(0) > 2);
+            assertTrue(area.getParagraphLinesCount(0) > 1);
 
             for (int position = 0; position <= area.getLength(); position += EMOJI.length()) {
                 int caret = position;

@@ -213,15 +213,16 @@ class TextFlowExt extends TextFlow {
         Rectangle2D lineBounds = textLayout().getTextLine( line, false ).bounds();
         HitInfo hit = hitTest(new Point2D(x, y));
         int charIdx = hit.getCharIndex();
-        int charStart = getCharacterStart(charIdx);
-        int charEnd = getCharacterEnd(charIdx);
-        // A character can be drawn as several glyphs. A hit on any but the first one is never at its leading edge.
-        boolean leading = hit.isLeading() && charIdx == charStart;
 
         if (y >= lineBounds.getMaxY()) {
             return CharacterHit.insertionAt(charIdx);
         }
 
+        int charStart = getCharacterStart(charIdx);
+        // A character can be drawn as several glyphs. A hit on any but the first one is never at its leading edge.
+        boolean leading = (hit.isLeading() && charIdx == charStart);
+        int charEnd = getCharacterEnd(charIdx);
+        
         if ( ! leading && getLineCount() > 1) {
             // If this is a wrapped paragraph and hit character is at end of hit line, make sure that the
             // "character hit" stays at the end of the hit line (and not at the beginning of the next line).

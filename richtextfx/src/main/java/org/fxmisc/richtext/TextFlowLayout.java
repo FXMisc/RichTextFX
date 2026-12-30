@@ -83,7 +83,8 @@ class TextFlowLayout
 
             Bounds nodeBounds = n.getBoundsInParent();
             int length = (n instanceof Text) ? ((Text) n).getText().length() : 1;
-            PathElement[] shape = flow.rangeShape( totCharSoFar, totCharSoFar+length );
+            int nodeEnd = totCharSoFar + length;
+            PathElement[] shape = flow.rangeShape( totCharSoFar, nodeEnd );
             double lines = Math.max( 1.0, Math.floor( shape.length / 5 ) );
             double nodeMinY = Math.max( 0.0, nodeBounds.getMinY() );
 
@@ -110,7 +111,11 @@ class TextFlowLayout
 
                     // hitTest queries TextFlow layout internally and returns the position of the
                     // last char (nearest endPoint) on the line, irrespective of the current Text node !
-                    int segLen = flow.getCharacterEnd( flow.hitTest( endPoint ).getCharIndex() ) - totCharSoFar;
+                    int segLen = flow.hitTest( endPoint ).getCharIndex();
+                    // The character there can continue in the next node, ...
+                    int segEnd = flow.getCharacterEnd( segLen );
+                    // ... which adds its own length, so stop at this node's end.
+                    segLen = Math.min( segEnd, nodeEnd ) - totCharSoFar;
 
                     if ( ele == 1 && nodeMinY < prevMaxY ) {
                         adjustLineMetrics( segLen, segWidth - ((MoveTo) shape[ele-1]).getX(), charHeight );
