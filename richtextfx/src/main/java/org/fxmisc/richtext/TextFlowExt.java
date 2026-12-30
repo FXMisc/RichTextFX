@@ -72,7 +72,7 @@ class TextFlowExt extends TextFlow {
      */
     int getCharacterEnd(int charIdx) {
         BreakIterator iterator = characterIterator();
-        if ( charIdx < 0 || charIdx >= iterator.last() ) return charIdx + 1;
+        if ( charIdx < 0 || charIdx >= iterator.last() ) return charIdx;
         return iterator.following( charIdx );
     }
 
