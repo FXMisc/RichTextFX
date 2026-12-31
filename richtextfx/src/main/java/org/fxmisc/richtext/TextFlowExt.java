@@ -87,7 +87,12 @@ class TextFlowExt extends TextFlow {
     int getLineEndPosition(int charIdx) {
         int line = getLineOfCharacter( charIdx );
         int end = textLayout().getTextLine( line, false ).end();
-        if ( line < (getLineCount() - 1) ) end = getCharacterStart( end - 1 ); // trailing space
+        if ( line < getLineCount() - 1 && end > 0 ) {
+            int last = getCharacterStart(end - 1);
+            if ( Character.isWhitespace(characterIterator().getText().setIndex(last)) ) return last;
+            // A styled node can end partway through a character.
+            return getCharacterStart(end);
+        }
         return end;
     }
 

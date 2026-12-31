@@ -320,7 +320,9 @@ class ParagraphText<PS, SEG, S> extends TextFlowExt {
         }
     }
     private int getClampedCaretPosition(Caret caret) {
-        return Math.min(caret.getColumnPosition(), paragraph.length());
+        int column = caret instanceof CaretNode
+                ? ((CaretNode) caret).getVisualColumnPosition() : caret.getColumnPosition();
+        return Math.min(column, paragraph.length());
     }
 
     private void updateAllCaretShapes() {
@@ -328,7 +330,9 @@ class ParagraphText<PS, SEG, S> extends TextFlowExt {
     }
 
     private void updateSingleCaret(CaretNode caretNode) {
-        PathElement[] shape = caretShape(getClampedCaretPosition(caretNode), true);
+        int index = getClampedCaretPosition(caretNode);
+        boolean leading = !caretNode.isTrailingEdge();
+        PathElement[] shape = caretShape(leading ? index : getCharacterStart(index), leading);
         caretNode.getElements().setAll(shape);
     }
 

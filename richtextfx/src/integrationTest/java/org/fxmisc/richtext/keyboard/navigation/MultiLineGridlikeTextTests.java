@@ -57,6 +57,56 @@ public class MultiLineGridlikeTextTests extends InlineCssTextAreaAppTest {
         );
     }
 
+    public class When_A_Long_Word_Wraps {
+
+        private int firstWrap(String text) {
+            interact(() -> {
+                area.replaceText(text);
+                area.moveTo(0);
+            });
+            assertTrue(area.getParagraphLinesCount(0) > 1);
+
+            int nextLine = 1;
+            while (nextLine < text.length() && area.lineIndex(0, nextLine) == 0) nextLine++;
+            assertTrue(nextLine < text.length());
+            return nextLine;
+        }
+
+        @Test
+        public void shift_end_selects_the_last_character_and_stays_on_the_same_line() {
+            for (String character : new String[] { "W", "\uD83D\uDE00", "e\u0301" }) {
+                String text = character.repeat(80);
+                int end = firstWrap(text);
+                assertEquals(0, end % character.length());
+                interact(() -> area.moveTo(character.length()));
+                double y = area.getCaretBounds().get().getMinY();
+
+                press(SHIFT).type(END).release(SHIFT);
+
+                assertEquals(y, area.getCaretBounds().get().getMinY(), 1.0);
+                assertEquals(character.length(), area.getAnchor());
+                assertEquals(text.substring(character.length(), end), area.getSelectedText());
+                assertEquals(0, area.getCurrentLineStartInParargraph());
+                press(SHIFT).type(END).release(SHIFT);
+                assertEquals(end, area.getCaretPosition());
+                type(HOME);
+                assertEquals(0, area.getCaretPosition());
+            }
+        }
+
+        @Test
+        public void end_and_moving_to_the_next_line_start_share_an_offset() {
+            int end = firstWrap("W".repeat(80));
+
+            type(END);
+
+            assertEquals(end, area.getCaretPosition());
+            assertEquals(0, area.getCurrentLineStartInParargraph());
+            interact(() -> area.moveTo(end));
+            assertEquals(end, area.getCurrentLineStartInParargraph());
+        }
+    }
+
     public class When_No_Modifiers_Pressed {
 
         @Test

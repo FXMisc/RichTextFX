@@ -1377,7 +1377,15 @@ public class GenericStyledArea<PS, SEG, S> extends Region
 
     @Override
     public void lineEnd(SelectionPolicy policy) {
-        moveTo(getCurrentParagraph(), getCurrentLineEndInParargraph(), policy);
+        int paragraph = getCurrentParagraph();
+        int end = getCurrentLineEndInParargraph();
+        // At a soft wrap, End belongs to the preceding line even though the offset starts the next.
+        boolean wrapped = end < getParagraphLength(paragraph)
+                && lineIndex(paragraph, end) > currentLine().getMinor();
+        beingUpdatedProperty().suspendWhile(() -> {
+            moveTo(paragraph, end, policy);
+            if (wrapped) caretSelectionBind.getUnderlyingCaret().setTrailingEdge(true);
+        });
     }
 
     public int getCurrentLineStartInParargraph() {

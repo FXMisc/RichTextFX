@@ -87,6 +87,21 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
     @Override public final OptionalInt getLineIndex() { return lineIndex.getValue(); }
     @Override public final ObservableValue<OptionalInt> lineIndexProperty() { return lineIndex; }
 
+    // A soft wrap has one insertion offset but two visual positions.
+    private final Var<Boolean> trailingEdge = Var.newSimpleVar(false);
+
+    boolean isTrailingEdge() { return trailingEdge.getValue(); }
+
+    int getVisualColumnPosition() {
+        return isTrailingEdge() ? Math.max(0, getColumnPosition() - 1) : getColumnPosition();
+    }
+
+    void setTrailingEdge(boolean value) {
+        if (isTrailingEdge() == value) return;
+        trailingEdge.setValue(value);
+        if (getParent() != null) getParent().requestLayout();
+    }
+
     private final SuspendableVal<Integer> columnPosition;
     @Override public final int getColumnPosition() { return columnPosition.getValue(); }
     @Override public final ObservableValue<Integer> columnPositionProperty() { return columnPosition; }
@@ -169,6 +184,7 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
 
         dirty = merge(
                 invalidationsOf(positionProperty()),
+                invalidationsOf(trailingEdge),
                 invalidationsOf(area.getParagraphs())
         );
 
@@ -197,7 +213,7 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
         ).suspendable();
 
         lineIndex = Val.create(
-                () -> OptionalInt.of(area.lineIndex(getParagraphIndex(), getColumnPosition())),
+                () -> OptionalInt.of(area.lineIndex(getParagraphIndex(), getVisualColumnPosition())),
                 dirty
         ).suspendable();
 
@@ -213,6 +229,7 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
     }
 
     private void handleContentChange(List<PlainTextChange> list) {
+        setTrailingEdge(false);
         int newPosition = new CaretPositionChange(getPosition()).apply(list);
         if (newPosition != getPosition()) {
             moveTo(newPosition);
@@ -233,7 +250,10 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
     }
 
     public void moveTo(int position) {
-        Runnable updatePos = () -> internalTextPosition.setValue(position);
+        Runnable updatePos = () -> {
+            setTrailingEdge(false);
+            internalTextPosition.setValue(position);
+        };
         if (isBeingUpdated()) {
             updatePos.run();
         } else {
