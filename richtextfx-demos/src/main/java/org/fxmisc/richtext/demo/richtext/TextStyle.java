@@ -236,7 +236,9 @@ class TextStyle {
         }
 
         if(fontFamily.isPresent()) {
-            sb.append("-fx-font-family: " + fontFamily.get() + ";");
+            // JavaFX decodes Unicode escapes after reading the quoted family as a single token.
+            String family = fontFamily.get().replace("\\", "\\u005c").replace("\"", "\\u0022");
+            sb.append("-fx-font-family: \"" + family + "\";");
         }
 
         if(textColor.isPresent()) {
