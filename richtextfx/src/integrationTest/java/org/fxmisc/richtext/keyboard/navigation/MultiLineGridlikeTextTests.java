@@ -1,6 +1,7 @@
 package org.fxmisc.richtext.keyboard.navigation;
 
 import com.nitorcreations.junit.runners.NestedRunner;
+import javafx.geometry.Insets;
 import javafx.stage.Stage;
 import org.fxmisc.richtext.InlineCssTextAreaAppTest;
 import org.junit.Before;
@@ -92,6 +93,28 @@ public class MultiLineGridlikeTextTests extends InlineCssTextAreaAppTest {
                 type(HOME);
                 assertEquals(0, area.getCaretPosition());
             }
+        }
+
+        @Test
+        public void shift_end_after_reflow_draws_the_caret_on_the_last_line_of_a_styled_flag() {
+            String flag = "\uD83C\uDDFF\uD83C\uDDE6";
+            interact(() -> {
+                area.setStyle("-fx-font-size: 15px; -fx-font-family: Monospaced;");
+                area.setPadding(new Insets(0, area.getWidth() - 42, 0, 0));
+                area.replaceText(flag.repeat(7));
+                area.setStyle(0, 2, "-fx-fill: red;");
+                area.moveTo(0);
+            });
+            press(SHIFT).type(END).release(SHIFT);
+
+            interact(() -> area.setPadding(new Insets(0, area.getWidth() - 27, 0, 0)));
+            press(SHIFT).type(END).release(SHIFT);
+
+            int start = area.getCurrentLineStartInParargraph();
+            double y = area.getCaretBounds().get().getMinY();
+            assertEquals(0, area.getSelectedText().length() % flag.length());
+            interact(() -> area.moveTo(start));
+            assertEquals(y, area.getCaretBounds().get().getMinY(), 1.0);
         }
 
         @Test

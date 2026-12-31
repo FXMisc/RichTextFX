@@ -332,7 +332,12 @@ class ParagraphText<PS, SEG, S> extends TextFlowExt {
     private void updateSingleCaret(CaretNode caretNode) {
         int index = getClampedCaretPosition(caretNode);
         boolean leading = !caretNode.isTrailingEdge();
-        PathElement[] shape = caretShape(leading ? index : getCharacterStart(index), leading);
+        if (!leading) {
+            // A style boundary can split one character across visual lines.
+            int start = getCharacterStart(index);
+            if (start < index) index = Math.max(start, getLineStartPosition(index));
+        }
+        PathElement[] shape = caretShape(index, leading);
         caretNode.getElements().setAll(shape);
     }
 
