@@ -96,6 +96,29 @@ public class MultiLineGridlikeTextTests extends InlineCssTextAreaAppTest {
         }
 
         @Test
+        public void shift_end_reaches_the_last_glyph_of_a_flag() {
+            String flag = "\uD83C\uDDFF\uD83C\uDDE6";
+            interact(() -> {
+                area.setStyle("-fx-font-size: 15px; -fx-font-family: Monospaced;");
+                area.setPadding(new Insets(0, area.getWidth() - 42, 0, 0));
+            });
+            firstWrap(flag.repeat(7));
+
+            press(SHIFT).type(END).release(SHIFT);
+            int end = area.getCaretPosition();
+            assertTrue(end > 0 && end < area.getLength());
+            var caret = area.getCaretSelectionBind().getUnderlyingCaret();
+            double wrappedX = caret.getLayoutBounds().getMinX();
+
+            interact(() -> area.setWrapText(false));
+            double unwrappedX = caret.getLayoutBounds().getMinX();
+            interact(() -> area.moveTo(end));
+            double directX = caret.getLayoutBounds().getMinX();
+            assertEquals(directX, wrappedX, 1.0);
+            assertEquals(directX, unwrappedX, 1.0);
+        }
+
+        @Test
         public void shift_end_after_reflow_draws_the_caret_on_the_last_line_of_a_styled_flag() {
             String flag = "\uD83C\uDDFF\uD83C\uDDE6";
             interact(() -> {

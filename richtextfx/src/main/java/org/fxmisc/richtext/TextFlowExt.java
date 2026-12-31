@@ -76,6 +76,46 @@ class TextFlowExt extends TextFlow {
         return iterator.following( charIdx );
     }
 
+    // index is the last UTF-16 unit before the insertion point.
+    PathElement[] trailingCaretShape(int index) {
+        // Reflow may have moved the line break away from this offset.
+        if (getLineStartPosition(index + 1) != index + 1) return caretShape(index + 1, true);
+
+        int start = getCharacterStart(index);
+        if (start == index) return caretShape(index, false);
+
+        // A style boundary can split one character across visual lines.
+        start = Math.max(start, getLineStartPosition(index));
+        PathElement[] first = caretShape(start, false);
+        MoveTo origin = (MoveTo) first[0];
+
+        // The range has five path elements per rectangle. Look only at this line,
+        // and allow either direction for the top edge.
+        PathElement[] range = rangeShape(start, index + 1);
+        double left = Double.POSITIVE_INFINITY, right = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i + 1 < range.length; i += 5) {
+            MoveTo move = (MoveTo) range[i];
+            if (move.getY() != origin.getY()) continue;
+            double a = move.getX(), b = ((LineTo) range[i + 1]).getX();
+            left = Math.min(left, Math.min(a, b));
+            right = Math.max(right, Math.max(a, b));
+        }
+        if (origin.getX() <= left || origin.getX() >= right) return first;
+
+        // Only move a caret inside a multi-glyph character. A combining mark or
+        // variation selector can have a trailing edge outside the selected range.
+        double leading = ((MoveTo) caretShape(start, true)[0]).getX();
+        double edge = leading < origin.getX() ? right : left;
+        for (int i = index; i > start; i--) {
+            if (Character.isLowSurrogate(characterIterator().getText().setIndex(i))) i--;
+            if (i <= start) break;
+            PathElement[] candidate = caretShape(i, false);
+            MoveTo point = (MoveTo) candidate[0];
+            if (point.getY() == origin.getY() && point.getX() == edge) return candidate;
+        }
+        return first;
+    }
+
     int getLineCount() {
         return textLayout().getTextLineCount();
     }
