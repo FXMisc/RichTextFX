@@ -3,6 +3,7 @@ package org.fxmisc.richtext.keyboard.navigation;
 import com.nitorcreations.junit.runners.NestedRunner;
 import javafx.geometry.Insets;
 import javafx.stage.Stage;
+import org.fxmisc.richtext.InlineCssTextArea;
 import org.fxmisc.richtext.InlineCssTextAreaAppTest;
 import org.fxmisc.richtext.NavigationActions.SelectionPolicy;
 import org.junit.Before;
@@ -198,6 +199,38 @@ public class MultiLineGridlikeTextTests extends InlineCssTextAreaAppTest {
             assertEquals(0, area.getSelection().getLength());
             assertEquals(end, area.getCaretPosition());
             assertEquals(0, area.getCurrentLineStartInParargraph());
+        }
+
+        @Test
+        public void editing_another_paragraph_keeps_the_caret_at_the_line_end() {
+            int end = firstWrap("W".repeat(80) + "\nlast");
+            interact(() -> {
+                InlineCssTextArea clone = new InlineCssTextArea(area.getContent());
+                area.lineEnd(SelectionPolicy.CLEAR);
+
+                clone.appendText(" line");
+                assertEquals(end, area.getCaretPosition());
+                assertEquals(0, area.getCurrentLineStartInParargraph());
+
+                clone.insertText(0, "first\n");
+                assertEquals(1, area.getCurrentParagraph());
+                assertEquals(end, area.getCaretColumn());
+                assertEquals(0, area.getCurrentLineStartInParargraph());
+            });
+        }
+
+        @Test
+        public void editing_the_same_paragraph_moves_the_caret_off_the_line_end() {
+            int end = firstWrap("W".repeat(80));
+            interact(() -> {
+                InlineCssTextArea clone = new InlineCssTextArea(area.getContent());
+                area.lineEnd(SelectionPolicy.CLEAR);
+
+                clone.appendText("W");
+
+                assertEquals(end, area.getCaretPosition());
+                assertEquals(end, area.getCurrentLineStartInParargraph());
+            });
         }
     }
 

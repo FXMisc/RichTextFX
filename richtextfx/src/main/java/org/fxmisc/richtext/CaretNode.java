@@ -89,6 +89,9 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
 
     // A soft wrap has one insertion offset but two visual positions.
     private final Var<Boolean> trailingEdge = Var.newSimpleVar(false);
+    // The column and paragraph text for which the trailing edge was set.
+    private int trailingEdgeColumn;
+    private String trailingEdgeText;
 
     boolean isTrailingEdge() { return trailingEdge.getValue(); }
 
@@ -98,6 +101,14 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
 
     void setTrailingEdge(boolean value) {
         if (isTrailingEdge() == value) return;
+        if (value) {
+            // columnPosition may be suspended, so it can't be used here
+            TwoDimensional.Position pos = area.offsetToPosition(internalTextPosition.getValue(), Forward);
+            trailingEdgeColumn = pos.getMinor();
+            trailingEdgeText = area.getText(pos.getMajor());
+        } else {
+            trailingEdgeText = null;
+        }
         trailingEdge.setValue(value);
         if (getParent() != null) getParent().requestLayout();
     }
@@ -229,11 +240,17 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
     }
 
     private void handleContentChange(List<PlainTextChange> list) {
-        setTrailingEdge(false);
         int newPosition = new CaretPositionChange(getPosition()).apply(list);
-        if (newPosition != getPosition()) {
-            moveTo(newPosition);
+        boolean keepTrailingEdge = isTrailingEdge() && isTrailingEdgeUnaffectedAt(newPosition);
+        if (newPosition != getPosition() || keepTrailingEdge != isTrailingEdge()) {
+            moveTo(newPosition, keepTrailingEdge);
         }
+    }
+
+    /** Whether the caret, once at the given position, is still at the same place in an unchanged paragraph. */
+    private boolean isTrailingEdgeUnaffectedAt(int newPosition) {
+        TwoDimensional.Position pos = area.offsetToPosition(newPosition, Forward);
+        return pos.getMinor() == trailingEdgeColumn && area.getText(pos.getMajor()).equals(trailingEdgeText);
     }
 
     /* ********************************************************************** *
@@ -250,9 +267,13 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
     }
 
     public void moveTo(int position) {
+        moveTo(position, false);
+    }
+
+    private void moveTo(int position, boolean onTrailingEdge) {
         Runnable updatePos = () -> {
-            setTrailingEdge(false);
             internalTextPosition.setValue(position);
+            setTrailingEdge(onTrailingEdge);
         };
         if (isBeingUpdated()) {
             updatePos.run();
