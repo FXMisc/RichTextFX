@@ -186,6 +186,19 @@ public class MultiLineGridlikeTextTests extends InlineCssTextAreaAppTest {
             assertTrue(minY.get(0) > lineEndY);
             assertEquals(minY.get(0), area.getCaretBounds().get().getMinY(), 0.0);
         }
+
+        @Test
+        public void deselect_keeps_the_caret_at_the_line_end() {
+            int end = firstWrap("W".repeat(80));
+            interact(() -> area.lineEnd(SelectionPolicy.ADJUST));
+            assertEquals(end, area.getSelection().getLength());
+
+            interact(() -> area.deselect());
+
+            assertEquals(0, area.getSelection().getLength());
+            assertEquals(end, area.getCaretPosition());
+            assertEquals(0, area.getCurrentLineStartInParargraph());
+        }
     }
 
     public class When_No_Modifiers_Pressed {
