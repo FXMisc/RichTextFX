@@ -2,25 +2,32 @@ package org.fxmisc.richtext.keyboard.navigation;
 
 import javafx.stage.Stage;
 import org.fxmisc.richtext.InlineCssTextAreaAppTest;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
-
-import java.util.concurrent.TimeUnit;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.Timeout;
 
 import static javafx.scene.input.KeyCode.DOWN;
 import static javafx.scene.input.KeyCode.UP;
 import static org.junit.Assert.assertEquals;
 
-@Timeout(value = 10, unit = TimeUnit.SECONDS)
 public class MultiLineJaggedTextTests extends InlineCssTextAreaAppTest {
+
+    @Rule
+    public Timeout globalTimeout = new Timeout(10_000);
+
     String threeLinesOfText = "Some long amount of text to take up a lot of space in the given area.";
+
+    @Override
+    protected double getStageWidth() {
+        return 200;
+    }
 
     @Override
     public void start(Stage stage) throws Exception {
         super.start(stage);
-        stage.setWidth(200);
         area.replaceText(threeLinesOfText);
         area.setWrapText(true);
+        leftClickOnFirstLine(); // makes sure the window has the focus, or the key press goes elsewhere
     }
 
     @Test
