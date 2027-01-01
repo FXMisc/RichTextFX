@@ -4,6 +4,7 @@ import com.nitorcreations.junit.runners.NestedRunner;
 import javafx.geometry.Insets;
 import javafx.stage.Stage;
 import org.fxmisc.richtext.InlineCssTextAreaAppTest;
+import org.fxmisc.richtext.NavigationActions.SelectionPolicy;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -17,6 +18,7 @@ import static javafx.scene.input.KeyCode.UP;
 import static org.fxmisc.richtext.keyboard.navigation.Utils.entityEnd;
 import static org.fxmisc.richtext.keyboard.navigation.Utils.entityStart;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(NestedRunner.class)
@@ -150,6 +152,19 @@ public class MultiLineGridlikeTextTests extends InlineCssTextAreaAppTest {
             assertEquals(0, area.getCurrentLineStartInParargraph());
             interact(() -> area.moveTo(end));
             assertEquals(end, area.getCurrentLineStartInParargraph());
+        }
+
+        @Test
+        public void line_end_stays_on_the_same_line_when_the_caret_is_out_of_view() {
+            firstWrap("W".repeat(80) + "\nline".repeat(200));
+            interact(() -> area.showParagraphAtTop(150));
+            interact(() -> {
+                assertFalse(area.getParagraphBoundsOnScreen(0).isPresent());
+
+                area.lineEnd(SelectionPolicy.CLEAR);
+
+                assertEquals(0, area.getCurrentLineStartInParargraph());
+            });
         }
     }
 
