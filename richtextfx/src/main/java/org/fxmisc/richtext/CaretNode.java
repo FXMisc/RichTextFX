@@ -209,7 +209,7 @@ public class CaretNode extends Path implements Caret, Comparable<CaretNode> {
 
         bounds = Val.create(
                 () -> area.getCaretBoundsOnScreen(this),
-                invalidationsOf(paragraphIndex)
+                merge(invalidationsOf(paragraphIndex), invalidationsOf(trailingEdge))
         ).suspendable();
 
         lineIndex = Val.create(

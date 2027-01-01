@@ -9,6 +9,9 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static javafx.scene.input.KeyCode.DOWN;
 import static javafx.scene.input.KeyCode.END;
 import static javafx.scene.input.KeyCode.HOME;
@@ -165,6 +168,23 @@ public class MultiLineGridlikeTextTests extends InlineCssTextAreaAppTest {
 
                 assertEquals(0, area.getCurrentLineStartInParargraph());
             });
+        }
+
+        @Test
+        public void caret_bounds_change_when_only_the_visual_line_changes() {
+            int end = firstWrap("W".repeat(80));
+            List<Double> minY = new ArrayList<>();
+            interact(() -> {
+                area.lineEnd(SelectionPolicy.CLEAR);
+                area.caretBoundsProperty().addListener((ob, ov, nv) -> nv.ifPresent(b -> minY.add(b.getMinY())));
+            });
+            double lineEndY = area.getCaretBounds().get().getMinY();
+
+            interact(() -> area.moveTo(end));
+
+            assertEquals(1, minY.size());
+            assertTrue(minY.get(0) > lineEndY);
+            assertEquals(minY.get(0), area.getCaretBounds().get().getMinY(), 0.0);
         }
     }
 
