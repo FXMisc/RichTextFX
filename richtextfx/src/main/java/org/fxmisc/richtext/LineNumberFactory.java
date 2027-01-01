@@ -25,6 +25,20 @@ import org.reactfx.value.Val;
 /**
  * Graphic factory that produces labels containing line numbers and a "+" to indicate folded paragraphs.
  * To customize appearance, use {@code .lineno} and {@code .fold-indicator} style classes in CSS stylesheets.
+ *
+ * <p>A selector such as {@code .code-area .text} can also recolor the text inside the line number
+ * labels. Scope editor text styles to {@code .paragraph-text} and set the foreground and background
+ * of the line numbers together. This example uses a dark background for a {@link CodeArea}.
+ * <pre>{@code
+ * .code-area { -fx-background-color: #202832; }
+ * .code-area .paragraph-text .text { -fx-fill: #c9d1d9; }
+ * .code-area .paragraph-text .text.keyword { -fx-fill: #ffcc66; }
+ * .code-area .caret { -fx-stroke: #c9d1d9; }
+ * .code-area .main-selection { -fx-highlight-fill: #345678; }
+ * .code-area .lineno { -fx-text-fill: #cbe7f1; -fx-background-color: #21343b; }
+ * .code-area .fold-indicator { -fx-text-fill: #ff8844; }
+ * }</pre>
+ * Use the same scope for syntax highlighting so that styles such as {@code .keyword} still take effect.
  */
 public class LineNumberFactory<PS> implements IntFunction<Node> {
 
