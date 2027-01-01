@@ -345,7 +345,12 @@ final class CaretSelectionBindImpl<PS, SEG, S> implements CaretSelectionBind<PS,
 
     @Override
     public void deselect() {
-        selectRangeExpl(getPosition(), getPosition());
+        // Selecting a range puts the caret on the leading edge, but here it must stay where it is.
+        boolean onTrailingEdge = delegateCaret.isTrailingEdge();
+        doUpdate(() -> {
+            selectRangeExpl(getPosition(), getPosition());
+            delegateCaret.setTrailingEdge(onTrailingEdge);
+        });
     }
 
     // caret selection bind
